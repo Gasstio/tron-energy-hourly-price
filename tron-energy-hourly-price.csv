@@ -1,0 +1,6 @@
+﻿文件名,作用,注意
+README.md,数据说明、口径和引用格式,文件名必须保持全大写 README.md
+tron-energy-hourly-price.csv,24 档原始数据，供表格和脚本使用,文件名不要改动
+tron-energy-hourly-price.json,同样数据，另附统计汇总,文件名不要改动
+LICENSE,CC BY 4.0 许可,文件名保持 LICENSE，不要写成 LICENSE.md
+（内容由AI生成）
