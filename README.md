@@ -105,7 +105,7 @@ This dataset publishes **reference prices** to illustrate the magnitude of hourl
 
 ## License / 许可
 
-Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, including commercially, provided you attribute Gasst and the data timestamp. See `LICENSE`.
+Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, including commercially, provided you attribute Gasst and the data timestamp. See `LICENSE.txt`.
 
 ---
 
