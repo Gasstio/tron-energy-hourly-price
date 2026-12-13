@@ -10,9 +10,9 @@ A 65,000-energy rental on TRON can differ by up to **1.01985 TRX (2.1×)** depen
 
 ## Files / 文件说明
 
-| File                            | Description                                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `tron-energy-hourly-price.csv`  | 24 rows, one hour slot each. Raw SUN unit price plus the TRX equivalent for 65,000 energy.             |
+| File | Description |
+|---|---|
+| `tron-energy-hourly-price.csv` | 24 rows, one hour slot each. Raw SUN unit price plus the TRX equivalent for 65,000 energy. |
 | `tron-energy-hourly-price.json` | Same data plus summary statistics (min / max / mean / spread / ratio) and slot-level `trx_per_energy`. |
 
 CSV fields (4 columns): `hour_utc8`, `sun_per_energy`, `trx_per_65000_energy`, `updated_at_utc8`.
@@ -90,7 +90,7 @@ In-text example:
 
 ## Cited by / 引用记录
 
-- English analysis of the 24-slot curve, dev.to — link added after publication.
+- English analysis of the 24-slot curve, dev.to: https://dev.to/gasst_io_4d31e86fc1df579f/tron-energy-has-a-daily-price-curve-24-hourly-reference-prices-and-a-21x-spread-4amf
 - 官方中文逐档分析：https://gasst.io/docs/energy-hourly-price-pattern.html
 
 If you use this dataset, feel free to open an issue with a link so it can be listed here.
@@ -105,7 +105,7 @@ This dataset publishes **reference prices** to illustrate the magnitude of hourl
 
 ## License / 许可
 
-Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, including commercially, provided you attribute Gasst and the data timestamp. See `LICENSE.txt`.
+Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, including commercially, provided you attribute Gasst and the data timestamp. See `LICENSE`.
 
 ---
 
