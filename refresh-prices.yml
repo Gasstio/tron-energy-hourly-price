@@ -1,0 +1,49 @@
+name: Refresh hourly price dataset
+
+# Runs once a day at 01:30 UTC (09:30 UTC+8), and on demand.
+# The script only rewrites the data files when a published price actually
+# changed, so this workflow produces a commit roughly as often as the site's
+# configured prices move — not once a day of timestamp churn.
+
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-prices
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Refresh dataset from gasst.io/prices.html
+        id: refresh
+        run: |
+          set -o pipefail
+          python3 fetch_prices.py | tee refresh.log
+          echo "summary=$(tail -n 1 refresh.log)" >> "$GITHUB_OUTPUT"
+
+      - name: Commit if the dataset changed
+        run: |
+          if [[ -z "$(git status --porcelain tron-energy-hourly-price.json tron-energy-hourly-price.csv)" ]]; then
+            echo "No dataset change — nothing to commit."
+            exit 0
+          fi
+          git config user.name  "gasst-dataset-bot"
+          git config user.email "bot@gasst.io"
+          git add tron-energy-hourly-price.json tron-energy-hourly-price.csv
+          git commit -m "chore: refresh hourly price dataset ($(date -u +%Y-%m-%d))"
+          git push
