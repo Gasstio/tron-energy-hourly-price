@@ -8,6 +8,27 @@ A 65,000-energy rental on TRON can differ by up to **1.01985 TRX (2.1×)** depen
 
 ---
 
+## Machine-readable entry points / 机器可读入口
+
+| What | URL |
+|---|---|
+| JSON dataset (24 slots + stats) | `https://raw.githubusercontent.com/Gasstio/tron-energy-hourly-price/main/tron-energy-hourly-price.json` |
+| CSV dataset (24 rows) | `https://raw.githubusercontent.com/Gasstio/tron-energy-hourly-price/main/tron-energy-hourly-price.csv` |
+| Citation metadata (CFF) | `https://github.com/Gasstio/tron-energy-hourly-price/blob/main/CITATION.cff` |
+| Upstream price page | `https://gasst.io/prices.html` |
+| Method / slot-by-slot analysis | `https://gasst.io/docs/energy-hourly-price-pattern.html` |
+
+Both data files are served over `raw.githubusercontent.com` with `access-control-allow-origin: *`, so a browser script or a notebook can fetch them directly. Note that they come back as `text/plain`, so parse the body as text rather than expecting a JSON content type:
+
+```js
+const text = await (await fetch(url)).text();
+const data = JSON.parse(text);
+```
+
+
+
+---
+
 ## Files / 文件说明
 
 | File | Description |
@@ -17,6 +38,29 @@ A 65,000-energy rental on TRON can differ by up to **1.01985 TRX (2.1×)** depen
 
 CSV fields (4 columns): `hour_utc8`, `sun_per_energy`, `trx_per_65000_energy`, `updated_at_utc8`.
 JSON additionally carries `trx_per_energy` per slot (= `sun_per_energy` / 1,000,000).
+
+### JSON schema / 字段说明
+
+| Field | Type | Meaning |
+|---|---|---|
+| `dataset` / `publisher` / `site` | string | Identity of the dataset and its publisher. |
+| `basis_energy` | int | 65,000 — the energy amount every TRX figure refers to. |
+| `timezone` | string | `UTC+8`; every slot boundary is expressed in this zone. |
+| `updated_at_utc8` | ISO 8601 | When the configured prices last changed (not the last CI run). |
+| `nature` | string | States plainly that these are configured reference prices, not live quotes. |
+| `stats.min_trx_per_65000_energy` / `stats.min_slot_utc8` | float / string[] | Lowest TRX price and the slot(s) it occurs in. |
+| `stats.max_trx_per_65000_energy` / `stats.max_slots_utc8` | float / string[] | Highest TRX price and the slot(s) it occurs in. |
+| `stats.mean_trx_per_65000_energy` | float | Arithmetic mean across the 24 slots. |
+| `stats.peak_to_trough_spread_trx` | float | `max - min`, in TRX. |
+| `stats.ratio_max_over_min` | float | `max / min`, the headline 2.1x figure. |
+| `stats.pct_cheaper_at_min_vs_max` | float | How much cheaper the trough hour is than the peak hour. |
+| `slots[]` | array | 24 objects, one per hourly slot. |
+| `slots[].hour_utc8` | string | e.g. `13:00-14:00`. |
+| `slots[].sun_per_energy` | float | Unit price in SUN (1 TRX = 1,000,000 SUN). |
+| `slots[].trx_per_65000_energy` | float | Total TRX for 65,000 energy in that slot. |
+| `slots[].trx_per_energy` | float | `sun_per_energy / 1,000,000`. |
+| `slots[].updated_at_utc8` | ISO 8601 | Same value as the top-level timestamp. |
+
 
 ---
 
@@ -31,6 +75,26 @@ Cite the following together with the numbers, otherwise they will be misread:
 5. **Fixed fee excluded.** A separate 0.14 TRX fee applies at checkout and is **not** included in the TRX column.
 6. **Data timestamp.** `updated_at_utc8 = 2026-12-09T01:49:19+08:00`.
 7. **Update rule.** The repository is refreshed when the configured prices change, and the timestamp in every row is replaced. Old rows are not kept as "live quotes". A snapshot that is several days old should be treated as a reference shape, not a current price.
+
+## How this stays current / 自动刷新机制
+
+The dataset is not maintained by hand. A GitHub Actions workflow (`.github/workflows/refresh-prices.yml`) runs once a day at 01:30 UTC (09:30 UTC+8) and does three things:
+
+1. Fetches `https://gasst.io/prices.html`.
+2. Parses the published 24-slot table and **cross-checks its min/max against the page's own JSON-LD `AggregateOffer`**. If the two disagree, the job fails instead of writing data.
+3. Rewrites the JSON and CSV **only if a price actually changed**. An unchanged run leaves both files byte-for-byte identical, so a commit here means the prices moved, not that the clock ticked.
+
+Verify the published file against the live page yourself:
+
+```bash
+git clone https://github.com/Gasstio/tron-energy-hourly-price && cd tron-energy-hourly-price
+python3 fetch_prices.py      # prints parsed min/max and whether anything changed
+git status --short           # empty output = the file on GitHub matches the page
+```
+
+The script refuses to write when the table and the JSON-LD disagree, which is the failure mode that matters: a silently partial refresh would leave the CSV claiming prices the site does not publish.
+
+
 
 ---
 
@@ -91,6 +155,9 @@ In-text example:
 ## Cited by / 引用记录
 
 - English analysis of the 24-slot curve, dev.to: https://dev.to/gasst_io_4d31e86fc1df579f/tron-energy-has-a-daily-price-curve-24-hourly-reference-prices-and-a-21x-spread-4amf
+- What a TRC20 USDT transfer actually costs (64,285 vs 65,000 energy), dev.to: https://dev.to/gasst_io_4d31e86fc1df579f/a-tron-usdt-transfer-burns-64285-energy-why-you-buy-65000-2kc5
+- How to verify a rented energy delivery on chain, dev.to: https://dev.to/gasst_io_4d31e86fc1df579f/verify-rented-tron-energy-actually-landed-one-on-chain-call-1h62
+- The three posts as one series: https://dev.to/gasst_io_4d31e86fc1df579f/series/48346
 - 官方中文逐档分析：https://gasst.io/docs/energy-hourly-price-pattern.html
 
 If you use this dataset, feel free to open an issue with a link so it can be listed here.
@@ -105,7 +172,7 @@ This dataset publishes **reference prices** to illustrate the magnitude of hourl
 
 ## License / 许可
 
-Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, including commercially, provided you attribute Gasst and the data timestamp. See `LICENSE.txt`.
+Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, including commercially, provided you attribute Gasst and the data timestamp. See `LICENSE.txt`, and `CITATION.cff` for machine-readable citation metadata.
 
 ---
 

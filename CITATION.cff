@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this dataset, please cite it as below."
+title: "TRON Energy Hourly Reference Price Dataset (24 slots, UTC+8)"
+version: "1.0"
+type: dataset
+license: CC-BY-4.0
+repository-code: "https://github.com/Gasstio/tron-energy-hourly-price"
+url: "https://gasst.io/prices.html"
+date-released: "2026-12-09"
+keywords:
+  - TRON
+  - energy rental
+  - TRX
+  - USDT
+  - price dataset
+  - blockchain resource
+authors:
+  - name: "Gasst"
+    affiliation: "Gasst — TRON energy and bandwidth rental"
+    website: "https://gasst.io"
+preferred-citation:
+  type: dataset
+  title: "TRON Energy Hourly Reference Price Dataset (Gasst)"
+  authors:
+    - name: "Gasst"
+  publisher:
+    name: "Gasst"
+  url: "https://github.com/Gasstio/tron-energy-hourly-price"
+  year: 2026
+  license: CC-BY-4.0
