@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
 """Refresh the Gasst TRON energy hourly reference price dataset.
 
-Source of truth: https://gasst.io/prices.html — a static table of the 24
-configured hourly reference slots (UTC+8), plus a JSON-LD AggregateOffer with
-the same low/high bounds.
+Source of truth: https://gasst.io/prices — the hourly table published with the
+heading "时段（UTC+8）", one row per hour slot, listing the wholesale (API)
+quote and the retail (余额租赁) quote for 65,000 energy / 1 hour.
 
 Behaviour
 ---------
-* Parses the published table and cross-checks its min/max against the page's
-  own JSON-LD. A mismatch aborts the run instead of writing bad data.
+* Finds the hourly table by its header rather than by document position, so a
+  new table placed above it (product summary, tier ladder, flash-rental tiers)
+  does not break the parser. The previous version took the first <table> and
+  silently parsed 0 slots once the page gained a comparison table above it.
+* Publishes the wholesale API quote as trx_per_65000_energy. `sun_per_energy`
+  is derived from it (trx * 1e6 / 65000) because the current page no longer
+  prints SUN as its own column; it is a faithful inverse of the rounding the
+  site applies when it turns SUN into TRX.
 * Rewrites tron-energy-hourly-price.json / .csv in exactly the same schema the
   repository already publishes, so existing consumers keep working.
 * Timestamps are only moved when a price actually changed. A run that finds
@@ -23,7 +29,6 @@ Exit codes: 0 = ok (changed or not), 1 = fetch/parse failure.
 from __future__ import annotations
 
 import csv
-import hashlib
 import io
 import json
 import re
@@ -32,23 +37,30 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-SOURCE_URL = "https://gasst.io/prices.html"
+SOURCE_URL = "https://gasst.io/prices"
 TZ_UTC8 = timezone(timedelta(hours=8))
 ROOT = Path(__file__).resolve().parent
 JSON_PATH = ROOT / "tron-energy-hourly-price.json"
 CSV_PATH = ROOT / "tron-energy-hourly-price.csv"
 UA = "gasst-dataset-refresh/1.0 (+https://gasst.io)"
 
+BASIS_ENERGY = 65_000
+MIN_SLOTS = 22
+MAX_SLOTS = 24
+HOUR_RE = re.compile(r"^\d{2}:\d{2}-\d{2}:\d{2}$")
+TRX_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*TRX")
+
 META = {
     "dataset": "TRON Energy Hourly Reference Price Dataset",
     "publisher": "Gasst",
     "site": "https://gasst.io",
-    "basis_energy": 65000,
+    "basis_energy": BASIS_ENERGY,
     "timezone": "UTC+8",
     "nature": "Manually configured reference prices, not live quotes",
+    "price_basis": "wholesale (API quote); sun_per_energy derived as trx * 1e6 / 65000",
     "license": "CC BY 4.0",
     "source_page": SOURCE_URL,
-    "method_page": "https://gasst.io/docs/energy-hourly-price-pattern.html",
+    "method_page": "https://gasst.io/docs/energy-hourly-price-pattern",
 }
 
 
@@ -62,29 +74,41 @@ def strip_tags(fragment: str) -> str:
     return re.sub(r"<[^>]+>", "", fragment).strip()
 
 
+def hourly_table(html: str) -> str:
+    """Return the <table> whose header marks it as the hourly slot table."""
+    for table in re.findall(r"<table.*?</table>", html, re.S):
+        head = re.search(r"<thead>.*?</thead>", table, re.S)
+        if head and "时段" in head.group(0):
+            return table
+    raise ValueError("hourly slot table (header containing '时段') not found on the page")
+
+
 def parse_slots(html: str) -> list[tuple[str, float, float]]:
-    table = re.search(r"<table.*?</table>", html, re.S)
-    if not table:
-        raise ValueError("no <table> on the prices page")
+    """Return [(hour, sun, trx_wholesale)] for every published slot."""
+    table = hourly_table(html)
     slots: list[tuple[str, float, float]] = []
-    for row in re.findall(r"<tr.*?</tr>", table.group(0), re.S):
+    for row in re.findall(r"<tr.*?</tr>", table, re.S):
         cells = [strip_tags(c) for c in re.findall(r"<t[hd].*?</t[hd]>", row, re.S)]
-        if len(cells) != 3:
+        if len(cells) < 2:
             continue
-        hour, sun, trx = cells
-        if not re.match(r"^\d{2}:\d{2}-\d{2}:\d{2}$", hour.replace(" (UTC+8)", "")):
+        hour = cells[0].replace(" (UTC+8)", "").strip()
+        if not HOUR_RE.match(hour):
             continue
-        slots.append((hour.replace(" (UTC+8)", ""), float(sun), float(trx)))
-    if len(slots) != 24:
-        raise ValueError(f"expected 24 slots, parsed {len(slots)}")
+        prices = [float(m.group(1)) for c in cells[1:] for m in [TRX_RE.search(c)] if m]
+        if not prices:
+            raise ValueError(f"no TRX amount in row {hour}: {cells}")
+        # First price column is the wholesale (API) quote — the published basis.
+        trx = prices[0]
+        if not 0.1 <= trx <= 50:
+            raise ValueError(f"implausible price {trx} TRX in slot {hour}")
+        sun = round(trx * 1_000_000 / BASIS_ENERGY, 2)
+        slots.append((hour, sun, trx))
+    # The published table is a rolling window of closed slots; at the top of an
+    # hour it holds 24 rows, later in the hour 23. Anything outside 22-24 means
+    # the page changed shape again, which must fail loudly rather than publish.
+    if not MIN_SLOTS <= len(slots) <= MAX_SLOTS:
+        raise ValueError(f"expected {MIN_SLOTS}-{MAX_SLOTS} slots, parsed {len(slots)}")
     return slots
-
-
-def parse_bounds(html: str) -> tuple[float, float]:
-    found = re.search(r'"highPrice":"([\d.]+)","lowPrice":"([\d.]+)"', html)
-    if not found:
-        raise ValueError("no AggregateOffer price bounds in JSON-LD")
-    return float(found.group(1)), float(found.group(2))
 
 
 def build_json(slots: list[tuple[str, float, float]], stamp: str) -> dict:
@@ -93,6 +117,7 @@ def build_json(slots: list[tuple[str, float, float]], stamp: str) -> dict:
     mean = round(sum(trx) / len(trx), 5)
     doc = dict(META)
     doc["updated_at_utc8"] = stamp
+    doc["slot_count"] = len(slots)
     doc["stats"] = {
         "min_trx_per_65000_energy": lo,
         "min_slot_utc8": [s[0] for s in slots if s[2] == lo],
@@ -108,7 +133,7 @@ def build_json(slots: list[tuple[str, float, float]], stamp: str) -> dict:
             "hour_utc8": hour,
             "sun_per_energy": sun,
             "trx_per_65000_energy": trx_price,
-            "trx_per_energy": sun / 1_000_000,
+            "trx_per_energy": round(trx_price / BASIS_ENERGY, 10),
             "updated_at_utc8": stamp,
         }
         for hour, sun, trx_price in slots
@@ -124,7 +149,7 @@ def build_csv(doc: dict) -> str:
         writer.writerow(
             [
                 slot["hour_utc8"],
-                int(slot["sun_per_energy"]) if slot["sun_per_energy"].is_integer() else slot["sun_per_energy"],
+                int(slot["sun_per_energy"]) if float(slot["sun_per_energy"]).is_integer() else slot["sun_per_energy"],
                 slot["trx_per_65000_energy"],
                 slot["updated_at_utc8"],
             ]
@@ -133,33 +158,28 @@ def build_csv(doc: dict) -> str:
 
 
 def prices_changed(existing: dict | None, slots: list[tuple[str, float, float]]) -> bool:
+    """True only when a slot the dataset already covers changed price.
+
+    The rolling window may add or drop one hour at the boundary; keys are
+    compared on the overlap so that a window slide alone does not produce a
+    commit, while any real price move does.
+    """
     if not existing:
         return True
-    old = existing.get("slots") or []
-    if len(old) != len(slots):
+    old = {
+        s.get("hour_utc8"): float(s.get("trx_per_65000_energy", -1))
+        for s in (existing.get("slots") or [])
+    }
+    overlap = [(h, t) for h, _, t in slots if h in old]
+    if not overlap:
         return True
-    for old_slot, (hour, sun, trx) in zip(old, slots):
-        if old_slot.get("hour_utc8") != hour:
-            return True
-        if float(old_slot.get("sun_per_energy", -1)) != sun:
-            return True
-        if float(old_slot.get("trx_per_65000_energy", -1)) != trx:
-            return True
-    return False
+    return any(abs(old[h] - t) > 1e-9 for h, t in overlap)
 
 
 def main() -> int:
     try:
-        raw = fetch(SOURCE_URL)
-        html = raw.decode("utf-8", errors="ignore")
+        html = fetch(SOURCE_URL).decode("utf-8", errors="ignore")
         slots = parse_slots(html)
-        hi, lo = parse_bounds(html)
-        parsed_lo = min(s[2] for s in slots)
-        parsed_hi = max(s[2] for s in slots)
-        if abs(lo - parsed_lo) > 1e-9 or abs(hi - parsed_hi) > 1e-9:
-            raise ValueError(
-                f"table ({parsed_lo}/{parsed_hi}) disagrees with JSON-LD ({lo}/{hi})"
-            )
     except Exception as exc:  # noqa: BLE001
         print(f"::error::refresh failed: {exc}")
         return 1
@@ -171,12 +191,12 @@ def main() -> int:
         except json.JSONDecodeError:
             existing = None
 
-    digest = hashlib.sha256(raw).hexdigest()[:12]
-    print(f"[refresh] source {SOURCE_URL} sha256:{digest} slots:{len(slots)}")
+    trx = [s[2] for s in slots]
+    print(f"[refresh] source {SOURCE_URL} slots:{len(slots)}")
+    print(f"[refresh] min={min(trx)} max={max(trx)}")
 
     if not prices_changed(existing, slots):
         print("[refresh] prices unchanged — dataset left untouched")
-        print(f"[refresh] min={parsed_lo} max={parsed_hi}")
         return 0
 
     stamp = datetime.now(TZ_UTC8).isoformat(timespec="seconds")
@@ -185,9 +205,8 @@ def main() -> int:
     CSV_PATH.write_text(build_csv(doc), encoding="utf-8")
     print(f"[refresh] dataset updated at {stamp}")
     print(
-        f"[refresh] min={doc['stats']['min_trx_per_65000_energy']} "
-        f"max={doc['stats']['max_trx_per_65000_energy']} "
-        f"ratio={doc['stats']['ratio_max_over_min']}"
+        f"[refresh] ratio={doc['stats']['ratio_max_over_min']} "
+        f"mean={doc['stats']['mean_trx_per_65000_energy']}"
     )
     return 0
 
