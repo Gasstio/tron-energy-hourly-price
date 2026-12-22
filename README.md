@@ -92,7 +92,7 @@ python3 fetch_prices.py      # prints parsed min/max and whether anything change
 git status --short           # empty output = the file on GitHub matches the page
 ```
 
-The script refuses to write when the table and the JSON-LD disagree, which is the failure mode that matters: a silently partial refresh would leave the CSV claiming prices the site does not publish.
+The script finds the hourly table by its header, refuses to write unless it sees 22–24 slots with plausible TRX amounts, and only commits when a price actually changed. That is the failure mode that matters: a silently partial refresh would leave the CSV claiming prices the site does not publish.
 
 
 
@@ -100,14 +100,16 @@ The script refuses to write when the table and the JSON-LD disagree, which is th
 
 ## Key facts / 关键事实（可直接引用）
 
-- **Cheapest slot:** `0.93015 TRX` per 65,000 energy, **13:00–14:00 (UTC+8)**.
-- **Most expensive:** `1.95 TRX` per 65,000 energy, **00:00–02:00 (UTC+8)** — two consecutive slots.
-- **Peak-to-trough spread:** `1.01985 TRX`, i.e. max ≈ **2.10×** min.
-- **Relative difference:** ordering at 13:00 is **52.3% cheaper** than at 00:00.
-- **24-hour mean:** `1.46838 TRX` per 65,000 energy.
-- **Shape:** a single trough at 13:00–14:00, with the expensive band spanning 22:00–02:00 across midnight. The curve is monotonic on both sides of the trough — it descends from midnight to 13:00 and rises afterwards. There is no second valley in this snapshot.
+*Snapshot 2026-12-22 18:40 (UTC+8). Every row is replaced when the configured prices move — always read `updated_at_utc8` before quoting these figures.*
 
-> The cheapest slot (13:00–14:00 UTC+8) costs 0.93015 TRX for 65,000 energy; the most expensive (00:00–02:00) costs 1.95 TRX — a 2.1× gap, i.e. 52.3% cheaper at 13:00. The 24-hour mean is 1.46838 TRX.
+- **Cheapest slot:** `1.20 TRX` per 65,000 energy, **12:00–14:00 (UTC+8)**.
+- **Most expensive:** `2.01 TRX` per 65,000 energy, spanning **22:00–06:00 (UTC+8)**.
+- **Peak-to-trough spread:** `0.81 TRX`, i.e. max ≈ **1.68×** min.
+- **Relative difference:** ordering at 12:00 is **40.3% cheaper** than at 22:00.
+- **24-hour mean:** `1.71609 TRX` per 65,000 energy.
+- **Shape:** the cheap band sits around midday, the expensive band runs through the night. Treat the exact hours as a snapshot, not a rule — the site rewrites them as its own supply and demand move.
+
+> In the 2026-12-22 snapshot the cheapest slot (12:00–14:00 UTC+8) costs 1.20 TRX for 65,000 energy and the most expensive (22:00–06:00) costs 2.01 TRX — a 1.68× gap, i.e. 40.3% cheaper at midday.
 
 ---
 
@@ -116,14 +118,14 @@ The script refuses to write when the table and the JSON-LD disagree, which is th
 Chinese:
 
 ```
-Gasst.《TRON 能量分时价格数据集》. 数据时间 2026-12-09 01:49 (UTC+8).
+Gasst.《TRON 能量分时价格数据集》. 数据时间见 updated_at_utc8（UTC+8）。
 https://github.com/Gasstio/tron-energy-hourly-price
 ```
 
 English:
 
 ```
-Gasst. "TRON Energy Hourly Price Dataset." Data timestamp 2026-12-09 01:49 (UTC+8).
+Gasst. "TRON Energy Hourly Price Dataset." Data timestamp: see updated_at_utc8 (UTC+8).
 https://github.com/Gasstio/tron-energy-hourly-price
 ```
 
@@ -135,13 +137,13 @@ BibTeX:
   title        = {TRON Energy Hourly Price Dataset},
   year         = {2026},
   howpublished = {\url{https://github.com/Gasstio/tron-energy-hourly-price}},
-  note         = {24 reference slots, UTC+8, data timestamp 2026-12-09 01:49. CC BY 4.0}
+  note         = {24 reference slots, UTC+8, data timestamp: see updated_at_utc8. CC BY 4.0}
 }
 ```
 
 In-text example:
 
-> 同一份 65,000 能量在 24 小时内的参考价从 0.93015 到 1.95 TRX 不等，峰谷相差约 2.1 倍（Gasst，2026-12-09，UTC+8）。
+> 同一份 65,000 能量在 24 小时内的参考价从 1.20 到 2.01 TRX 不等，峰谷相差约 1.68 倍（Gasst，快照 2026-12-22 18:40，UTC+8）。
 
 ---
 
@@ -176,4 +178,4 @@ Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, incl
 
 ---
 
-*Last updated / 最后更新: 2026-12-09 01:49 (UTC+8)*
+*Last updated / 最后更新: 2026-12-22 18:40 (UTC+8)*
