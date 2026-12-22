@@ -72,8 +72,8 @@ Cite the following together with the numbers, otherwise they will be misread:
 2. **Basis.** Fixed at 65,000 energy for comparability; other amounts scale linearly from the unit price.
 3. **Time zone.** All slots are 24 one-hour intervals in **UTC+8**.
 4. **Nature.** These are **manually configured reference prices** — not live on-chain quotes, not a floor price, not a commitment.
-5. **Fixed fee excluded.** A separate 0.14 TRX fee applies at checkout and is **not** included in the TRX column.
-6. **Data timestamp.** `updated_at_utc8 = 2026-12-09T01:49:19+08:00`.
+5. **Final price.** The TRX column is the final payable amount. No separate fee is added at checkout.
+6. **Data timestamp.** Read `updated_at_utc8` from the dataset files — it records when the rows were last refreshed. Check it before quoting any number.
 7. **Update rule.** The repository is refreshed when the configured prices change, and the timestamp in every row is replaced. Old rows are not kept as "live quotes". A snapshot that is several days old should be treated as a reference shape, not a current price.
 
 ## How this stays current / 自动刷新机制
