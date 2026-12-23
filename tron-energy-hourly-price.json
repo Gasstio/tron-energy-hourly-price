@@ -9,7 +9,7 @@
   "license": "CC BY 4.0",
   "source_page": "https://gasst.io/prices",
   "method_page": "https://gasst.io/docs/energy-hourly-price-pattern",
-  "updated_at_utc8": "2026-12-22T18:40:30+08:00",
+  "updated_at_utc8": "2026-12-23T10:16:17+08:00",
   "slot_count": 23,
   "stats": {
     "min_trx_per_65000_energy": 1.2,
@@ -19,8 +19,6 @@
     ],
     "max_trx_per_65000_energy": 2.01,
     "max_slots_utc8": [
-      "22:00-23:00",
-      "23:00-24:00",
       "00:00-01:00",
       "01:00-02:00",
       "02:00-03:00",
@@ -28,172 +26,172 @@
       "04:00-05:00",
       "05:00-06:00"
     ],
-    "mean_trx_per_65000_energy": 1.71609,
+    "mean_trx_per_65000_energy": 1.72478,
     "peak_to_trough_spread_trx": 0.81,
     "ratio_max_over_min": 1.675,
     "pct_cheaper_at_min_vs_max": 40.3
   },
   "slots": [
     {
-      "hour_utc8": "19:00-20:00",
-      "sun_per_energy": 26.0,
-      "trx_per_65000_energy": 1.69,
-      "trx_per_energy": 2.6e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "20:00-21:00",
-      "sun_per_energy": 28.92,
-      "trx_per_65000_energy": 1.88,
-      "trx_per_energy": 2.89231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "21:00-22:00",
-      "sun_per_energy": 28.92,
-      "trx_per_65000_energy": 1.88,
-      "trx_per_energy": 2.89231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "22:00-23:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "23:00-24:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "00:00-01:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "01:00-02:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "02:00-03:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "03:00-04:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "04:00-05:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "05:00-06:00",
-      "sun_per_energy": 30.92,
-      "trx_per_65000_energy": 2.01,
-      "trx_per_energy": 3.09231e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "06:00-07:00",
-      "sun_per_energy": 28.0,
-      "trx_per_65000_energy": 1.82,
-      "trx_per_energy": 2.8e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "07:00-08:00",
-      "sun_per_energy": 28.0,
-      "trx_per_65000_energy": 1.82,
-      "trx_per_energy": 2.8e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "08:00-09:00",
-      "sun_per_energy": 25.08,
-      "trx_per_65000_energy": 1.63,
-      "trx_per_energy": 2.50769e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "09:00-10:00",
-      "sun_per_energy": 25.08,
-      "trx_per_65000_energy": 1.63,
-      "trx_per_energy": 2.50769e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
-      "hour_utc8": "10:00-11:00",
-      "sun_per_energy": 22.0,
-      "trx_per_65000_energy": 1.43,
-      "trx_per_energy": 2.2e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
-    },
-    {
       "hour_utc8": "11:00-12:00",
       "sun_per_energy": 22.0,
       "trx_per_65000_energy": 1.43,
       "trx_per_energy": 2.2e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
     },
     {
       "hour_utc8": "12:00-13:00",
       "sun_per_energy": 18.46,
       "trx_per_65000_energy": 1.2,
       "trx_per_energy": 1.84615e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
     },
     {
       "hour_utc8": "13:00-14:00",
       "sun_per_energy": 18.46,
       "trx_per_65000_energy": 1.2,
       "trx_per_energy": 1.84615e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
     },
     {
       "hour_utc8": "14:00-15:00",
       "sun_per_energy": 20.77,
       "trx_per_65000_energy": 1.35,
       "trx_per_energy": 2.07692e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
     },
     {
       "hour_utc8": "15:00-16:00",
       "sun_per_energy": 20.77,
       "trx_per_65000_energy": 1.35,
       "trx_per_energy": 2.07692e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
     },
     {
       "hour_utc8": "16:00-17:00",
       "sun_per_energy": 23.69,
       "trx_per_65000_energy": 1.54,
       "trx_per_energy": 2.36923e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
     },
     {
       "hour_utc8": "17:00-18:00",
       "sun_per_energy": 23.69,
       "trx_per_65000_energy": 1.54,
       "trx_per_energy": 2.36923e-05,
-      "updated_at_utc8": "2026-12-22T18:40:30+08:00"
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "18:00-19:00",
+      "sun_per_energy": 26.0,
+      "trx_per_65000_energy": 1.69,
+      "trx_per_energy": 2.6e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "19:00-20:00",
+      "sun_per_energy": 26.0,
+      "trx_per_65000_energy": 1.69,
+      "trx_per_energy": 2.6e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "20:00-21:00",
+      "sun_per_energy": 28.92,
+      "trx_per_65000_energy": 1.88,
+      "trx_per_energy": 2.89231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "21:00-22:00",
+      "sun_per_energy": 28.92,
+      "trx_per_65000_energy": 1.88,
+      "trx_per_energy": 2.89231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "22:00-23:00",
+      "sun_per_energy": 30.46,
+      "trx_per_65000_energy": 1.98,
+      "trx_per_energy": 3.04615e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "23:00-24:00",
+      "sun_per_energy": 30.46,
+      "trx_per_65000_energy": 1.98,
+      "trx_per_energy": 3.04615e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "00:00-01:00",
+      "sun_per_energy": 30.92,
+      "trx_per_65000_energy": 2.01,
+      "trx_per_energy": 3.09231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "01:00-02:00",
+      "sun_per_energy": 30.92,
+      "trx_per_65000_energy": 2.01,
+      "trx_per_energy": 3.09231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "02:00-03:00",
+      "sun_per_energy": 30.92,
+      "trx_per_65000_energy": 2.01,
+      "trx_per_energy": 3.09231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "03:00-04:00",
+      "sun_per_energy": 30.92,
+      "trx_per_65000_energy": 2.01,
+      "trx_per_energy": 3.09231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "04:00-05:00",
+      "sun_per_energy": 30.92,
+      "trx_per_65000_energy": 2.01,
+      "trx_per_energy": 3.09231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "05:00-06:00",
+      "sun_per_energy": 30.92,
+      "trx_per_65000_energy": 2.01,
+      "trx_per_energy": 3.09231e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "06:00-07:00",
+      "sun_per_energy": 28.0,
+      "trx_per_65000_energy": 1.82,
+      "trx_per_energy": 2.8e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "07:00-08:00",
+      "sun_per_energy": 28.0,
+      "trx_per_65000_energy": 1.82,
+      "trx_per_energy": 2.8e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "08:00-09:00",
+      "sun_per_energy": 25.08,
+      "trx_per_65000_energy": 1.63,
+      "trx_per_energy": 2.50769e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
+    },
+    {
+      "hour_utc8": "09:00-10:00",
+      "sun_per_energy": 25.08,
+      "trx_per_65000_energy": 1.63,
+      "trx_per_energy": 2.50769e-05,
+      "updated_at_utc8": "2026-12-23T10:16:17+08:00"
     }
   ]
 }
