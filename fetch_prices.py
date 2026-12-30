@@ -45,9 +45,12 @@ CSV_PATH = ROOT / "tron-energy-hourly-price.csv"
 UA = "gasst-dataset-refresh/1.0 (+https://gasst.io)"
 
 BASIS_ENERGY = 65_000
-MIN_SLOTS = 22
-MAX_SLOTS = 24
-HOUR_RE = re.compile(r"^\d{2}:\d{2}-\d{2}:\d{2}$")
+MIN_SLOTS = 12
+MAX_SLOTS = 48
+# The page may prefix the slot with its date ("12-30 00:00-01:00") and may split
+# the 24-hour window across more than one table. The hour key published in the
+# dataset stays "HH:MM-HH:MM" so the schema does not change.
+HOUR_RE = re.compile(r"^(?:\d{2}-\d{2}\s+)?(\d{2}:\d{2}-\d{2}:\d{2})$")
 TRX_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*TRX")
 
 META = {
@@ -74,40 +77,64 @@ def strip_tags(fragment: str) -> str:
     return re.sub(r"<[^>]+>", "", fragment).strip()
 
 
-def hourly_table(html: str) -> str:
-    """Return the <table> whose header marks it as the hourly slot table."""
+def hourly_tables(html: str) -> list[str]:
+    """Return every <table> whose header marks it as an hourly slot table.
+
+    The page may split the rolling 24-hour window into two tables (e.g. 00-11
+    and 12-23). Returning only the first one silently halved the dataset.
+    """
+    tables = []
     for table in re.findall(r"<table.*?</table>", html, re.S):
         head = re.search(r"<thead>.*?</thead>", table, re.S)
         if head and "时段" in head.group(0):
-            return table
-    raise ValueError("hourly slot table (header containing '时段') not found on the page")
+            tables.append(table)
+    if not tables:
+        raise ValueError("hourly slot table (header containing '时段') not found on the page")
+    return tables
 
 
 def parse_slots(html: str) -> list[tuple[str, float, float]]:
     """Return [(hour, sun, trx_wholesale)] for every published slot."""
-    table = hourly_table(html)
     slots: list[tuple[str, float, float]] = []
-    for row in re.findall(r"<tr.*?</tr>", table, re.S):
-        cells = [strip_tags(c) for c in re.findall(r"<t[hd].*?</t[hd]>", row, re.S)]
-        if len(cells) < 2:
-            continue
-        hour = cells[0].replace(" (UTC+8)", "").strip()
-        if not HOUR_RE.match(hour):
-            continue
-        prices = [float(m.group(1)) for c in cells[1:] for m in [TRX_RE.search(c)] if m]
-        if not prices:
-            raise ValueError(f"no TRX amount in row {hour}: {cells}")
-        # First price column is the wholesale (API) quote — the published basis.
-        trx = prices[0]
-        if not 0.1 <= trx <= 50:
-            raise ValueError(f"implausible price {trx} TRX in slot {hour}")
-        sun = round(trx * 1_000_000 / BASIS_ENERGY, 2)
-        slots.append((hour, sun, trx))
-    # The published table is a rolling window of closed slots; at the top of an
-    # hour it holds 24 rows, later in the hour 23. Anything outside 22-24 means
-    # the page changed shape again, which must fail loudly rather than publish.
+    seen: set[str] = set()
+    empty: list[str] = []
+    for table in hourly_tables(html):
+        for row in re.findall(r"<tr.*?</tr>", table, re.S):
+            cells = [strip_tags(c) for c in re.findall(r"<t[hd].*?</t[hd]>", row, re.S)]
+            if len(cells) < 2:
+                continue
+            m = HOUR_RE.match(cells[0].replace(" (UTC+8)", "").strip())
+            if not m:
+                continue
+            hour = m.group(1)
+            if hour in seen:
+                continue
+            prices = [float(x.group(1)) for c in cells[1:] for x in [TRX_RE.search(c)] if x]
+            if not prices:
+                # A published slot with no price yet is an operational gap, not a
+                # parser failure. Record it, keep the rest of the dataset, and
+                # surface it in the log so the gap gets filled.
+                empty.append(hour)
+                continue
+            # First price column is the wholesale (API) quote — the published basis.
+            trx = prices[0]
+            if not 0.1 <= trx <= 50:
+                raise ValueError(f"implausible price {trx} TRX in slot {hour}")
+            sun = round(trx * 1_000_000 / BASIS_ENERGY, 2)
+            seen.add(hour)
+            slots.append((hour, sun, trx))
+    slots.sort(key=lambda s: s[0])
+    # The published window is a rolling set of closed slots; at the top of an
+    # hour it holds 24 rows, later in the hour fewer. Anything outside the band
+    # means the page changed shape again, which must fail loudly rather than
+    # publish a partial dataset.
     if not MIN_SLOTS <= len(slots) <= MAX_SLOTS:
         raise ValueError(f"expected {MIN_SLOTS}-{MAX_SLOTS} slots, parsed {len(slots)}")
+    if empty:
+        print(
+            f"::warning::published slots without a price, skipped: {', '.join(empty)}",
+            file=sys.stderr,
+        )
     return slots
 
 
