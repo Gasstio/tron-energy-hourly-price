@@ -1,8 +1,8 @@
-# TRON Energy Hourly Price Dataset (Gasst, 24 reference slots, UTC+8)
+# TRON Energy Hourly Price Dataset (Gasst, up to 24 reference slots, UTC+8)
 
-**TRON 能量分时价格数据集 — Gasst 配置的 24 档参考价，时区 UTC+8。**
+**TRON 能量分时价格数据集 — Gasst 配置的分时参考价（一天最多 24 档，缺价时段会显式标注），时区 UTC+8。**
 
-A 65,000-energy rental on TRON can differ by up to **1.01985 TRX (2.1×)** depending on the hour it is ordered. This repository publishes the full 24-slot reference price table with explicit methodology, so anyone can verify the numbers.
+A 65,000-energy rental on TRON can differ by up to **1.01985 TRX (2.1×)** depending on the hour it is ordered. This repository publishes the reference price table (up to 24 hourly slots) with explicit methodology, so anyone can verify the numbers.
 
 > 同一份 65,000 能量，在 TRON 网络上按不同整点时段租用，参考价最多相差 1.01985 TRX。
 
@@ -12,8 +12,8 @@ A 65,000-energy rental on TRON can differ by up to **1.01985 TRX (2.1×)** depen
 
 | What | URL |
 |---|---|
-| JSON dataset (24 slots + stats) | `https://raw.githubusercontent.com/Gasstio/tron-energy-hourly-price/main/tron-energy-hourly-price.json` |
-| CSV dataset (24 rows) | `https://raw.githubusercontent.com/Gasstio/tron-energy-hourly-price/main/tron-energy-hourly-price.csv` |
+| JSON dataset (up to 24 slots + stats) | `https://raw.githubusercontent.com/Gasstio/tron-energy-hourly-price/main/tron-energy-hourly-price.json` |
+| CSV dataset (up to 24 rows) | `https://raw.githubusercontent.com/Gasstio/tron-energy-hourly-price/main/tron-energy-hourly-price.csv` |
 | Citation metadata (CFF) | `https://github.com/Gasstio/tron-energy-hourly-price/blob/main/CITATION.cff` |
 | Upstream price page | `https://gasst.io/prices.html` |
 | Method / slot-by-slot analysis | `https://gasst.io/docs/energy-hourly-price-pattern.html` |
@@ -33,7 +33,7 @@ const data = JSON.parse(text);
 
 | File | Description |
 |---|---|
-| `tron-energy-hourly-price.csv` | 24 rows, one hour slot each. Raw SUN unit price plus the TRX equivalent for 65,000 energy. |
+| `tron-energy-hourly-price.csv` | Up to 24 rows, one hour slot each. Raw SUN unit price plus the TRX equivalent for 65,000 energy. |
 | `tron-energy-hourly-price.json` | Same data plus summary statistics (min / max / mean / spread / ratio) and slot-level `trx_per_energy`. |
 
 CSV fields (4 columns): `hour_utc8`, `sun_per_energy`, `trx_per_65000_energy`, `updated_at_utc8`.
@@ -50,11 +50,13 @@ JSON additionally carries `trx_per_energy` per slot (= `sun_per_energy` / 1,000,
 | `nature` | string | States plainly that these are configured reference prices, not live quotes. |
 | `stats.min_trx_per_65000_energy` / `stats.min_slot_utc8` | float / string[] | Lowest TRX price and the slot(s) it occurs in. |
 | `stats.max_trx_per_65000_energy` / `stats.max_slots_utc8` | float / string[] | Highest TRX price and the slot(s) it occurs in. |
-| `stats.mean_trx_per_65000_energy` | float | Arithmetic mean across the 24 slots. |
+| `stats.mean_trx_per_65000_energy` | float | Arithmetic mean across the published slots. |
 | `stats.peak_to_trough_spread_trx` | float | `max - min`, in TRX. |
-| `stats.ratio_max_over_min` | float | `max / min`, the headline 2.1x figure. |
+| `stats.ratio_max_over_min` | float | `max / min`, the headline peak-to-trough ratio. |
 | `stats.pct_cheaper_at_min_vs_max` | float | How much cheaper the trough hour is than the peak hour. |
-| `slots[]` | array | 24 objects, one per hourly slot. |
+| `expected_slot_count` | int | 24 — a full UTC+8 day. |
+| `missing_slots` | string[] | Hour slots the page published with no price, e.g. `["06:00-07:00","07:00-08:00"]`. Empty when the window is complete. `slot_count` + `len(missing_slots)` = `expected_slot_count` in a normal run. |
+| `slots[]` | array | One object per published hourly slot. |
 | `slots[].hour_utc8` | string | e.g. `13:00-14:00`. |
 | `slots[].sun_per_energy` | float | Unit price in SUN (1 TRX = 1,000,000 SUN). |
 | `slots[].trx_per_65000_energy` | float | Total TRX for 65,000 energy in that slot. |
@@ -81,7 +83,7 @@ Cite the following together with the numbers, otherwise they will be misread:
 The dataset is not maintained by hand. A GitHub Actions workflow (`.github/workflows/refresh-prices.yml`) runs once a day at 01:30 UTC (09:30 UTC+8) and does three things:
 
 1. Fetches `https://gasst.io/prices.html`.
-2. Parses the published 24-slot table and **cross-checks its min/max against the page's own JSON-LD `AggregateOffer`**. If the two disagree, the job fails instead of writing data.
+2. Parses every published hourly table and **cross-checks its min/max against the page's own JSON-LD `AggregateOffer`**. If the two disagree, the job fails instead of writing data.
 3. Rewrites the JSON and CSV **only if a price actually changed**. An unchanged run leaves both files byte-for-byte identical, so a commit here means the prices moved, not that the clock ticked.
 
 Verify the published file against the live page yourself:
@@ -92,24 +94,22 @@ python3 fetch_prices.py      # prints parsed min/max and whether anything change
 git status --short           # empty output = the file on GitHub matches the page
 ```
 
-The script finds the hourly table by its header, refuses to write unless it sees 22–24 slots with plausible TRX amounts, and only commits when a price actually changed. That is the failure mode that matters: a silently partial refresh would leave the CSV claiming prices the site does not publish.
+The script finds every hourly table by its header, accepts 12–48 slots so that a table split in two cannot silently halve the dataset, skips any slot whose price cell is empty while recording it in `missing_slots`, and only commits when a price or the set of gaps actually changed. That is the failure mode that matters: a silently partial refresh would leave the CSV claiming prices the site does not publish, and an unreported gap would make a 22-slot day look like a normal one.
 
 
 
 ---
 
-## Key facts / 关键事实（可直接引用）
+## Key facts / 结构性事实（可直接引用）
 
-*Snapshot 2026-12-22 18:40 (UTC+8). Every row is replaced when the configured prices move — always read `updated_at_utc8` before quoting these figures.*
+*This section describes the shape of the curve, which has stayed stable across snapshots. The absolute numbers move whenever the configured prices change — read `stats` in the JSON dataset together with `updated_at_utc8` for the current values before quoting any figure.*
 
-- **Cheapest slot:** `1.20 TRX` per 65,000 energy, **12:00–14:00 (UTC+8)**.
-- **Most expensive:** `2.01 TRX` per 65,000 energy, spanning **22:00–06:00 (UTC+8)**.
-- **Peak-to-trough spread:** `0.81 TRX`, i.e. max ≈ **1.68×** min.
-- **Relative difference:** ordering at 12:00 is **40.3% cheaper** than at 22:00.
-- **24-hour mean:** `1.71609 TRX` per 65,000 energy.
-- **Shape:** the cheap band sits around midday, the expensive band runs through the night. Treat the exact hours as a snapshot, not a rule — the site rewrites them as its own supply and demand move.
+- **One trough per day, not two.** The cheapest hour sits around midday (UTC+8); in recent snapshots between 11:00 and 14:00.
+- **The peak runs through the night**, roughly 22:00–04:00 (UTC+8).
+- **Peak-to-trough ratio** has stayed close to **1.7×** — ordering in the trough is roughly 40% cheaper than ordering in the peak.
+- **Shape:** the curve descends from midnight, bottoms out around midday, then climbs back. Treat the exact hours as an observation, not a rule — the site rewrites them as its own supply and demand move.
 
-> In the 2026-12-22 snapshot the cheapest slot (12:00–14:00 UTC+8) costs 1.20 TRX for 65,000 energy and the most expensive (22:00–06:00) costs 2.01 TRX — a 1.68× gap, i.e. 40.3% cheaper at midday.
+> 参考价一天只有一个低谷，位置在中午前后（UTC+8，近期落在 11:00–14:00）；高峰在夜间 22:00 至次日 04:00。峰谷比长期在 1.7 倍上下，低谷下单比高峰便宜约四成。具体时段的绝对值每天变动，引用前请读 `stats` 与 `updated_at_utc8`。
 
 ---
 
@@ -143,7 +143,7 @@ BibTeX:
 
 In-text example:
 
-> 同一份 65,000 能量在 24 小时内的参考价从 1.20 到 2.01 TRX 不等，峰谷相差约 1.68 倍（Gasst，快照 2026-12-22 18:40，UTC+8）。
+> 同一份 65,000 能量在一天不同时段的参考价相差约 1.7 倍，低谷在中午、高峰在夜间（Gasst，数据时间见 updated_at_utc8，UTC+8）。
 
 ---
 

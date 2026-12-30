@@ -53,6 +53,12 @@ MAX_SLOTS = 48
 HOUR_RE = re.compile(r"^(?:\d{2}-\d{2}\s+)?(\d{2}:\d{2}-\d{2}:\d{2})$")
 TRX_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*TRX")
 
+# A full UTC+8 day. The page may publish fewer priced slots than this when a
+# slot has no price yet; those are excluded from the dataset and listed in
+# `missing_slots` so a consumer can tell a genuine gap from a full day.
+EXPECTED_SLOTS = 24
+MISSING_SLOTS: list[str] = []
+
 META = {
     "dataset": "TRON Energy Hourly Reference Price Dataset",
     "publisher": "Gasst",
@@ -130,6 +136,7 @@ def parse_slots(html: str) -> list[tuple[str, float, float]]:
     # publish a partial dataset.
     if not MIN_SLOTS <= len(slots) <= MAX_SLOTS:
         raise ValueError(f"expected {MIN_SLOTS}-{MAX_SLOTS} slots, parsed {len(slots)}")
+    MISSING_SLOTS[:] = empty
     if empty:
         print(
             f"::warning::published slots without a price, skipped: {', '.join(empty)}",
@@ -145,6 +152,8 @@ def build_json(slots: list[tuple[str, float, float]], stamp: str) -> dict:
     doc = dict(META)
     doc["updated_at_utc8"] = stamp
     doc["slot_count"] = len(slots)
+    doc["expected_slot_count"] = EXPECTED_SLOTS
+    doc["missing_slots"] = list(MISSING_SLOTS)
     doc["stats"] = {
         "min_trx_per_65000_energy": lo,
         "min_slot_utc8": [s[0] for s in slots if s[2] == lo],
@@ -193,6 +202,10 @@ def prices_changed(existing: dict | None, slots: list[tuple[str, float, float]])
     """
     if not existing:
         return True
+    # A gap appearing or closing is a change worth committing even when every
+    # overlapping price is identical.
+    if sorted(existing.get("missing_slots") or []) != sorted(MISSING_SLOTS):
+        return True
     old = {
         s.get("hour_utc8"): float(s.get("trx_per_65000_energy", -1))
         for s in (existing.get("slots") or [])
@@ -221,6 +234,8 @@ def main() -> int:
     trx = [s[2] for s in slots]
     print(f"[refresh] source {SOURCE_URL} slots:{len(slots)}")
     print(f"[refresh] min={min(trx)} max={max(trx)}")
+    if MISSING_SLOTS:
+        print(f"[refresh] unpriced slots: {', '.join(MISSING_SLOTS)}")
 
     if not prices_changed(existing, slots):
         print("[refresh] prices unchanged — dataset left untouched")
