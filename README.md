@@ -2,9 +2,9 @@
 
 **TRON 能量分时价格数据集 — Gasst 配置的分时参考价（一天最多 24 档，缺价时段会显式标注），时区 UTC+8。**
 
-A 65,000-energy rental on TRON can differ by up to **1.01985 TRX (2.1×)** depending on the hour it is ordered. This repository publishes the reference price table (up to 24 hourly slots) with explicit methodology, so anyone can verify the numbers.
+A 65,000-energy rental on TRON can differ by roughly **1.7×** depending on the hour it is ordered. This repository publishes the reference price table (up to 24 hourly slots) with explicit methodology, so anyone can verify the numbers.
 
-> 同一份 65,000 能量，在 TRON 网络上按不同整点时段租用，参考价最多相差 1.01985 TRX。
+> 同一份 65,000 能量，在 TRON 网络上按不同整点时段租用，参考价相差约 1.7 倍。
 
 ---
 
@@ -72,7 +72,7 @@ Cite the following together with the numbers, otherwise they will be misread:
 
 1. **Unit.** Prices are in SUN (1 TRX = 1,000,000 SUN). The TRX column is the total price for 65,000 energy.
 2. **Basis.** Fixed at 65,000 energy for comparability; other amounts scale linearly from the unit price.
-3. **Time zone.** All slots are 24 one-hour intervals in **UTC+8**.
+3. **Time zone.** Slots are one-hour intervals in **UTC+8**; the published window covers up to 24 of them.
 4. **Nature.** These are **manually configured reference prices** — not live on-chain quotes, not a floor price, not a commitment.
 5. **Final price.** The TRX column is the final payable amount. No separate fee is added at checkout.
 6. **Data timestamp.** Read `updated_at_utc8` from the dataset files — it records when the rows were last refreshed. Check it before quoting any number.
@@ -137,7 +137,7 @@ BibTeX:
   title        = {TRON Energy Hourly Price Dataset},
   year         = {2026},
   howpublished = {\url{https://github.com/Gasstio/tron-energy-hourly-price}},
-  note         = {24 reference slots, UTC+8, data timestamp: see updated_at_utc8. CC BY 4.0}
+  note         = {up to 24 reference slots, UTC+8, data timestamp: see updated_at_utc8. CC BY 4.0}
 }
 ```
 
@@ -178,4 +178,4 @@ Data is released under **CC BY 4.0**: free to copy, redistribute and adapt, incl
 
 ---
 
-*Last updated / 最后更新: 2026-12-22 18:40 (UTC+8)*
+*Last updated / 最后更新: read `updated_at_utc8` from the dataset files. This README deliberately carries no copy of that timestamp, so it cannot fall out of date.*
